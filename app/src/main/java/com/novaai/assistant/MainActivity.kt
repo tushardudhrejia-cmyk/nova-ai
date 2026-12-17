@@ -1,7 +1,7 @@
 package com.novaai.assistant
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -44,10 +44,10 @@ data class ChatMessage(val text: String, val fromUser: Boolean)
 
 private val navItems = listOf("Home", "Chat", "Agents", "Settings")
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { NovaApp() }
+        setContent { NovaSecurityGate { NovaApp() } }
     }
 }
 
