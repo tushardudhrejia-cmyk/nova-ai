@@ -394,8 +394,7 @@ private fun MessageBubble(message: ChatMessage) {
 
 @Composable
 private fun Suggestion(label: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = Color(0xFF202943), shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.weight(1f)) {
+    Surface(onClick = onClick, color = Color(0xFF202943), shape = RoundedCornerShape(18.dp)) {
         Text(label, modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
             color = Color(0xFFD9D5FF), fontSize = 11.sp)
     }
