@@ -32,10 +32,13 @@ Read-only research can run without a separate approval when requested. Tool acce
 ## Current implementation status
 - Android Compose starter app: present.
 - Local PIN/biometric gate: present on the development branch; device biometrics depend on enrolled biometrics.
-- Backend HTTP scaffold: added in this branch. It provides /health and /api/agent.
-- AI provider integration: endpoint requires a server-side OPENAI_API_KEY and deployment.
+- Backend HTTP service: added in this branch. It provides /health and /api/agent.
+- Android chat now sends requests to the backend; the local hardcoded demo-reply function has been removed.
+- Android backend URL is configurable through the Gradle property NOVA_API_BASE_URL.
+- AI provider integration: endpoint requires a server-side OPENAI_API_KEY and backend deployment. Neither the hosting service nor the API secret has been configured by the user yet.
 - Voice, web search tools, Instagram publishing, third-party integrations, durable memory, and real multi-step tool execution: not connected yet.
 - The backend currently returns AI chat responses only. It does not execute external tools and must not be described as a fully autonomous production agent.
+- A Render deployment blueprint is included, but the service should not be exposed publicly until authentication, rate limiting, and usage monitoring are added.
 
 ## Run the backend locally
 Requires Node.js 20 or newer.
