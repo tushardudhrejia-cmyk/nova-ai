@@ -1,34 +1,32 @@
 # NOVA AI 🤖
 
-NOVA AI is an Android personal-agent project built with Kotlin and Jetpack Compose, with a separate Node.js backend scaffold.
+NOVA AI is an Android personal-agent project built with Kotlin and Jetpack Compose, with a separate Node.js backend.
 
 ## Android app
-- Native Android starter UI with Home, Chat, Agents, and Settings sections.
+- Native Android starter UI with Home, Chat, Agents, and Settings.
 - Local PIN and optional biometric security gate.
-- Current chat UI still contains demo/local replies; connect it to the backend before treating it as live AI.
+- Chat screen now calls the NOVA backend; it no longer generates fake local demo replies.
+- Configure the backend URL at Android build time using the Gradle property `NOVA_API_BASE_URL`.
 
-## Backend scaffold
-- Node.js 20+ HTTP service in `backend/`.
-- `GET /health` health check.
-- `POST /api/agent` sends a multilingual chat request to the configured OpenAI-compatible Chat Completions endpoint.
-- API credentials are read from server environment variables and must never be embedded in the Android app or committed to Git.
+## Backend API
+- `GET /health` — health check.
+- `POST /api/agent` — multilingual AI chat request.
+- Provider key is read only from the backend environment variable `OPENAI_API_KEY`.
+- The backend uses the OpenAI Chat Completions API and defaults to `gpt-4.1-mini`.
 
-Run from `backend/`: set `OPENAI_API_KEY` in your environment, then run `npm start`. The backend listens on port 8787 by default.
+### Deploy backend on Render
+1. Push/merge the branch after reviewing the pull request.
+2. In Render, create a new Blueprint and select this repository; Render reads `render.yaml`.
+3. In the Render service Environment settings, add the secret `OPENAI_API_KEY` (create it in your OpenAI Platform account). Never put this key in GitHub source code, Android code, or this chat.
+4. Deploy and verify `https://YOUR-SERVICE.onrender.com/health` returns `{ "ok": true }`.
+5. Build the Android app with Gradle property `NOVA_API_BASE_URL=https://YOUR-SERVICE.onrender.com`.
 
-Example request:
-```json
-{"message":"नमस्ते NOVA","language":"auto"}
-```
+### Build Android app
+Open the repository in Android Studio, allow Gradle sync, then run the `app` configuration. For command-line builds, pass `-PNOVA_API_BASE_URL=https://YOUR-SERVICE.onrender.com` to Gradle.
 
-## Important status
-The backend currently supports AI chat only. It does not yet execute tools, browse the web, speak, publish to Instagram, or automate third-party accounts. Those integrations require implementation, deployment, authentication, and explicit user permissions.
+## Important status and security
+The backend is not deployed until a hosting account deploys it and the owner configures the API secret. Until then the app shows a clear connection/configuration error. Do not expose the backend publicly until authentication, per-user rate limits, and usage monitoring are added. No external tools, web browsing, voice service, Instagram publishing, or third-party automation are connected yet.
 
-See `docs/AUTONOMOUS_AGENT_ROADMAP.md` for the full agent lifecycle, module plan, safety rules, and implementation status.
-
-## Build Android app
-1. Open the repository in Android Studio.
-2. Allow Gradle to sync.
-3. Select the `app` run configuration.
-4. Run on an Android device or emulator (Android 7.0 / API 24 or newer).
+See `docs/AUTONOMOUS_AGENT_ROADMAP.md` for the agent lifecycle, module plan, permission policy, and implementation status.
 
 Package: `com.novaai.assistant`
