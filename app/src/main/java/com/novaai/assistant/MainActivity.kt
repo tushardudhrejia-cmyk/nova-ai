@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val Night = Color(0xFF090D18)
 private val Panel = Color(0xFF151D2E)
@@ -307,22 +308,35 @@ private fun SettingsScreen() {
 private fun ChatScreen() {
     var input by remember { mutableStateOf("") }
     var messages by remember {
-        mutableStateOf(listOf(ChatMessage("नमस्ते! मैं NOVA AI हूँ। आज मैं आपकी क्या मदद करूँ?", false)))
+        mutableStateOf(listOf(ChatMessage("नमस्ते! मैं NOVA हूँ। अब जवाब सुरक्षित AI backend से आएँगे, जब server configure होगा।", false)))
     }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
     fun sendMessage(text: String) {
         val clean = text.trim()
-        if (clean.isEmpty()) return
+        if (clean.isEmpty() || busy) return
         messages = messages + ChatMessage(clean, true)
         input = ""
-        messages = messages + ChatMessage(localReply(clean), false)
-        scope.launch { listState.animateScrollToItem(messages.lastIndex) }
+        error = null
+        busy = true
+        scope.launch {
+            try {
+                val answer = NovaApi.chat(clean)
+                messages = messages + ChatMessage(answer, false)
+            } catch (e: Exception) {
+                error = e.message ?: "NOVA से कनेक्शन नहीं हो पाया।"
+            } finally {
+                busy = false
+                listState.animateScrollToItem(messages.lastIndex)
+            }
+        }
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        ScreenHeader("DEMO CHAT")
+        ScreenHeader("AI AGENT CHAT")
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             state = listState,
@@ -331,12 +345,23 @@ private fun ChatScreen() {
         ) {
             item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("HELLO, I'M NOVA", color = Violet, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+                    Text("NOVA PERSONAL AGENT", color = Violet, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
                     Text("आपका स्मार्ट AI साथी", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-                    Text("यह अभी demo mode में काम करता है।", color = SoftText, fontSize = 12.sp)
+                    Text("Hindi • English • Auto language", color = SoftText, fontSize = 12.sp)
                 }
             }
             items(messages) { message -> MessageBubble(message) }
+            if (busy) item {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Violet, strokeWidth = 2.dp)
+                    Text("NOVA जवाब तैयार कर रहा है…", color = SoftText, fontSize = 12.sp)
+                }
+            }
+        }
+        if (error != null) {
+            Surface(color = Color(0xFF3B2028), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                Text(error ?: "", color = Color(0xFFFFB8B8), modifier = Modifier.padding(12.dp), fontSize = 12.sp)
+            }
         }
         if (messages.size == 1) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
@@ -367,14 +392,13 @@ private fun ChatScreen() {
                 }
             )
             Spacer(Modifier.width(8.dp))
-            IconButton(onClick = { sendMessage(input) },
+            IconButton(onClick = { sendMessage(input) }, enabled = !busy,
                 modifier = Modifier.size(42.dp).background(Violet, CircleShape)) {
                 Icon(Icons.Default.Send, contentDescription = "Send", tint = Color.White)
             }
         }
     }
 }
-
 @Composable
 private fun MessageBubble(message: ChatMessage) {
     Row(
@@ -401,20 +425,5 @@ private fun Suggestion(label: String, onClick: () -> Unit) {
     Surface(onClick = onClick, color = Color(0xFF202943), shape = RoundedCornerShape(18.dp)) {
         Text(label, modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
             color = Color(0xFFD9D5FF), fontSize = 11.sp)
-    }
-}
-
-private fun localReply(message: String): String {
-    val q = message.lowercase()
-    return when {
-        listOf("hello", "hi", "नमस्ते", "हेलो").any { q.contains(it) } ->
-            "नमस्ते! 😊 बताइए, आज किस काम में आपकी मदद करूँ?"
-        listOf("क्या कर", "features", "कर सकते", "nova").any { q.contains(it) } ->
-            "मैं NOVA AI का शुरुआती वर्जन हूँ। आगे इसमें AI चैट, Voice Assistant, Instagram Creator और Automation जैसे फीचर्स जोड़े जाएँगे।"
-        listOf("मोटिवेशन", "motivation").any { q.contains(it) } ->
-            "हर छोटा कदम आपको आपके बड़े लक्ष्य के करीब ले जाता है। बस लगातार आगे बढ़ते रहिए! ✨"
-        listOf("समय", "time").any { q.contains(it) } ->
-            "समय बताने और लाइव जानकारी देने के लिए अगले चरण में डिवाइस और ऑनलाइन सेवाओं से कनेक्शन जोड़ा जाएगा।"
-        else -> "आपका सवाल मिल गया। अभी मैं शुरुआती डेमो मोड में हूँ। असली AI जवाब पाने के लिए अगले चरण में सुरक्षित AI API कनेक्शन जोड़ेंगे।"
     }
 }
