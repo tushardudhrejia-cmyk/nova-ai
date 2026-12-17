@@ -4,6 +4,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val novaApiBaseUrl = providers.gradleProperty("NOVA_API_BASE_URL")
+    .orElse("https://YOUR-NOVA-BACKEND.example")
+    .get()
+
 android {
     namespace = "com.novaai.assistant"
     compileSdk = 35
@@ -14,9 +18,13 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "NOVA_API_BASE_URL", "\"$novaApiBaseUrl\"")
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
 
