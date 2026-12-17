@@ -22,8 +22,9 @@ async function readJson(req) {
 
 const server = createServer(async (req, res) => {
   const requestId = randomUUID();
-  if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true, service: "nova-agent-backend", requestId });
-  if (req.method !== "POST" || req.url !== "/api/agent") return send(res, 404, { error: "Not found", requestId });
+  const pathname = (req.url || "/").split("?")[0];
+  if (req.method === "GET" && pathname === "/health") return send(res, 200, { ok: true, service: "nova-agent-backend", requestId });
+  if (req.method !== "POST" || pathname !== "/api/agent") return send(res, 404, { error: "Not found", requestId });
   try {
     const body = await readJson(req);
     const message = typeof body.message === "string" ? body.message.trim() : "";
@@ -49,7 +50,9 @@ const server = createServer(async (req, res) => {
     return send(res, 200, { answer: answer.trim(), requestId, mode: "ai-chat", toolsExecuted: [] });
   } catch (error) {
     const status = error.status || (error.name === "TimeoutError" ? 504 : 500);
-    return send(res, status, { error: status === 504 ? "AI request timed out" : (error.message || "Internal server error"), requestId });
+    if (status >= 500) console.error("NOVA request failed", { requestId, error: error.message });
+    const message = status === 504 ? "AI request timed out" : status >= 500 ? "Internal server error" : error.message;
+    return send(res, status, { error: message, requestId });
   }
 });
-server.listen(PORT, () => console.log("NOVA backend listening on port " + PORT));
+server.listen(PORT, () => console.log("NOVA backend listening on port " + server.address().port));
