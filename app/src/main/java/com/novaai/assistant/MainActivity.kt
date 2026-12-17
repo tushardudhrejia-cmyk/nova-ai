@@ -293,6 +293,10 @@ private fun SettingsScreen() {
                 }
             }
             Text("Security", color = Color.White, fontWeight = FontWeight.SemiBold)
+            NovaBiometricSetting()
+            NovaChangePinSetting()
+            Text("ऐप 6-digit PIN से सुरक्षित है। Background में जाने पर दोबारा लॉक होगा; पाँच गलत प्रयासों पर अस्थायी लॉक लगेगा।",
+                color = SoftText, fontSize = 12.sp, lineHeight = 18.sp)
             Text("AI API keys को ऐप के अंदर hard-code नहीं किया जाएगा। Automation फीचर्स user approval के बाद ही चलेंगे।",
                 color = SoftText, fontSize = 12.sp, lineHeight = 18.sp)
         }
