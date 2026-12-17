@@ -197,3 +197,62 @@ fun NovaBiometricSetting() {
         }
     }
 }
+
+
+@Composable
+fun NovaChangePinSetting() {
+    val context = LocalContext.current
+    val store = remember { NovaSecurityStore(context) }
+    var currentPin by remember { mutableStateOf("") }
+    var newPin by remember { mutableStateOf("") }
+    var confirmPin by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Change app PIN", style = MaterialTheme.typography.titleSmall)
+        OutlinedTextField(
+            value = currentPin,
+            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) currentPin = it },
+            label = { Text("Current PIN") },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = newPin,
+            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) newPin = it },
+            label = { Text("New 6-digit PIN") },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = confirmPin,
+            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmPin = it },
+            label = { Text("Confirm new PIN") },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            singleLine = true
+        )
+        Button(onClick = {
+            message = when {
+                currentPin.length != 6 -> "Current PIN में 6 अंक डालें।"
+                newPin.length != 6 -> "नया PIN ठीक 6 अंकों का होना चाहिए।"
+                newPin != confirmPin -> "नया PIN मेल नहीं खाता।"
+                !store.verify(currentPin) -> "Current PIN गलत है।"
+                else -> {
+                    store.setPin(newPin)
+                    currentPin = ""
+                    newPin = ""
+                    confirmPin = ""
+                    "PIN सफलतापूर्वक बदल दिया गया।"
+                }
+            }
+        }, modifier = Modifier.fillMaxWidth()) {
+            Text("Update PIN")
+        }
+        if (message.isNotBlank()) {
+            Text(message, color = MaterialTheme.colorScheme.secondary)
+        }
+    }
+}
