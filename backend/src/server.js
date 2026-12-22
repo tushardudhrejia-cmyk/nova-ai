@@ -5,6 +5,20 @@ const PORT = Number(process.env.PORT || 8787);
 const API_KEY = process.env.OPENAI_API_KEY;
 const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 const MAX_BODY_BYTES = 32 * 1024;
+const RATE_LIMIT_WINDOW_MS = Number(process.env.NOVA_RATE_LIMIT_WINDOW_MS || 60_000);
+const RATE_LIMIT_MAX = Number(process.env.NOVA_RATE_LIMIT_MAX || 30);
+let rateWindowStartedAt = Date.now();
+let rateWindowRequests = 0;
+
+function isRateLimited() {
+  const now = Date.now();
+  if (now - rateWindowStartedAt >= RATE_LIMIT_WINDOW_MS) {
+    rateWindowStartedAt = now;
+    rateWindowRequests = 0;
+  }
+  rateWindowRequests += 1;
+  return rateWindowRequests > RATE_LIMIT_MAX;
+}
 
 function send(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
@@ -25,6 +39,13 @@ const server = createServer(async (req, res) => {
   const pathname = (req.url || "/").split("?")[0];
   if (req.method === "GET" && pathname === "/health") return send(res, 200, { ok: true, service: "nova-agent-backend", requestId });
   if (req.method !== "POST" || pathname !== "/api/agent") return send(res, 404, { error: "Not found", requestId });
+  if (isRateLimited()) {
+    res.setHeader("retry-after", String(Math.max(1, Math.ceil((RATE_LIMIT_WINDOW_MS - (Date.now() - rateWindowStartedAt)) / 1000))));
+    return send(res, 429, { error: "NOVA is temporarily busy. Please try again shortly.", requestId });
+  }
+  if (!String(req.headers["content-type"] || "").toLowerCase().includes("application/json")) {
+    return send(res, 415, { error: "Content-Type must be application/json", requestId });
+  }
   try {
     const body = await readJson(req);
     const message = typeof body.message === "string" ? body.message.trim() : "";
