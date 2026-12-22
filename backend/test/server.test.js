@@ -20,7 +20,7 @@ test("NOVA backend HTTP contract", async t => {
   const port = await freePort();
   const child = spawn(process.execPath, ["src/server.js"], {
     cwd: backendDir,
-    env: { ...process.env, PORT: String(port), OPENAI_API_KEY: "" },
+    env: { ...process.env, PORT: String(port), OPENAI_API_KEY: "", NOVA_RATE_LIMIT_MAX: "5", NOVA_RATE_LIMIT_WINDOW_MS: "60000" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   let output = "";
@@ -79,6 +79,22 @@ test("NOVA backend HTTP contract", async t => {
         body: JSON.stringify({ message: "x".repeat(40_000) })
       });
       assert.equal(response.status, 413);
+    });
+
+    await t.test("requires JSON content type", async () => {
+      const response = await fetch(`${base}/api/agent`, {
+        method: "POST", headers: { "content-type": "text/plain" }, body: "hello"
+      });
+      assert.equal(response.status, 415);
+    });
+
+    await t.test("throttles requests after the configured limit", async () => {
+      const response = await fetch(`${base}/api/agent`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: "rate limit check" })
+      });
+      assert.equal(response.status, 429);
+      assert.ok(Number(response.headers.get("retry-after")) >= 1);
     });
 
     await t.test("returns 404 for unknown routes", async () => {
